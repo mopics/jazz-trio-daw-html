@@ -1155,6 +1155,47 @@
         }
 
         // ─────────────────────────────────────────────────────────────────────────────
+        //  Save / Load project
+        // ─────────────────────────────────────────────────────────────────────────────
+        function trackAudioToDataURI(t) {
+            if (!t.audioBuffer) return Promise.resolve(null);
+            const wav = encodeWAV(t.audioBuffer.getChannelData(0), SAMPLE_RATE);
+            const blob = new Blob([wav], { type: 'audio/wav' });
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function buildProjectData() {
+            const trackData = await Promise.all(tracks.map(async t => ({
+                name: t.name,
+                gain: t.gainVal,
+                muted: t.muted,
+                audio: await trackAudioToDataURI(t),
+            })));
+            return { bpm: getBPM(), tracks: trackData };
+        }
+
+        function downloadProjectFile(data) {
+            const json = JSON.stringify(data);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'jazz_trio_project.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function saveProject() {
+            const data = await buildProjectData();
+            downloadProjectFile(data);
+            toast('Project saved');
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
         //  UI helpers
         // ─────────────────────────────────────────────────────────────────────────────
         function updateTransportUI() {
