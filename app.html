@@ -1197,6 +1197,48 @@
             toast('Project saved');
         }
 
+        async function applyProjectData(data) {
+            const warnings = [];
+            bpmInput.value = data.bpm;
+
+            for (let i = 0; i < tracks.length; i++) {
+                const t = tracks[i];
+                const entry = data.tracks && data.tracks[i];
+
+                if (!entry || !entry.audio) {
+                    t.audioBuffer = null;
+                } else {
+                    try {
+                        const res = await fetch(entry.audio);
+                        const arrayBuf = await res.arrayBuffer();
+                        t.audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+                    } catch (e) {
+                        warnings.push(`Track ${i + 1}: could not decode audio`);
+                    }
+                }
+
+                if (entry && typeof entry.gain === 'number') t.gainVal = entry.gain;
+                if (entry && typeof entry.muted === 'boolean') t.muted = entry.muted;
+
+                const gainSlider = document.getElementById(`gain-${i}`);
+                if (gainSlider) gainSlider.value = t.gainVal;
+                const gainLabel = document.getElementById(`gainval-${i}`);
+                if (gainLabel) gainLabel.textContent = Math.round(t.gainVal * 100) + '%';
+                const muteBtn = document.getElementById(`mute-${i}`);
+                if (muteBtn) muteBtn.classList.toggle('active', t.muted);
+                if (t.gainNode) t.gainNode.gain.value = t.muted ? 0 : t.gainVal;
+
+                drawWaveform(i);
+                refreshTrackClass(i);
+            }
+
+            pausedAt = 0; playheadSecs = 0;
+            updatePos(); updatePlayheads();
+            updateTransportUI();
+
+            return warnings;
+        }
+
         // ─────────────────────────────────────────────────────────────────────────────
         //  UI helpers
         // ─────────────────────────────────────────────────────────────────────────────
