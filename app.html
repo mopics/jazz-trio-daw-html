@@ -1239,6 +1239,30 @@
             return warnings;
         }
 
+        async function loadProjectFile(file) {
+            let data;
+            try {
+                const text = await file.text();
+                data = JSON.parse(text);
+            } catch (e) {
+                toast('Invalid project file');
+                return;
+            }
+
+            if (typeof data.bpm !== 'number' || !Array.isArray(data.tracks)) {
+                toast('Invalid project file');
+                return;
+            }
+
+            await ensureAudioCtx();
+            const warnings = await applyProjectData(data);
+            if (warnings.length) {
+                toast(warnings.join(' — '));
+            } else {
+                toast('Project loaded');
+            }
+        }
+
         // ─────────────────────────────────────────────────────────────────────────────
         //  UI helpers
         // ─────────────────────────────────────────────────────────────────────────────
