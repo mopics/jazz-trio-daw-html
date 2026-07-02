@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jazz Trio DAW</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+        :root {
+            --bg: #0e0e0f;
+            --surface: #1a1a1c;
+            --panel: #222226;
+            --border: #2e2e34;
+            --amber: #e8a020;
+            --amber-dim: #7a500e;
+            --red: #d94040;
+            --green: #3aaa6a;
+            --blue: #4a8fd4;
+            --text: #e0ddd6;
+            --muted: #6a6a72;
+            --vu-off: #1e2a1e;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'IBM Plex Sans', 'Helvetica Neue', sans-serif;
+            font-size: 14px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 16px 40px;
+            user-select: none;
+        }
+
+        /* ── Header ── */
+        header {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+        }
+
+        .logo {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            color: var(--amber);
+            text-transform: uppercase;
+        }
+
+        .logo-sub {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .status-pill {
+            margin-left: auto;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            padding: 3px 10px;
+            border-radius: 2px;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+
+        .status-pill.playing {
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        .status-pill.recording {
+            border-color: var(--red);
+            color: var(--red);
+            animation: blink 0.9s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.35
+            }
+        }
+
+        /* ── Transport bar ── */
+        .transport {
+            width: 100%;
+            max-width: 780px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            background: var(--panel);
+            color: var(--text);
+            padding: 7px 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn.active {
+            background: var(--amber);
+            color: #000;
+            border-color: var(--amber);
+        }
+
+        .btn.rec {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .btn.rec.active {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn.play.active {
+            background: var(--green);
+            color: #000;
+            border-color: var(--green);
+        }
+
+        .btn.mon.active {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .divider {
+            width: 1px;
+            height: 28px;
+            background: var(--border);
+        }
+
+        .pos-display {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 20px;
+            font-weight: 300;
+            color: var(--amber);
+            letter-spacing: 0.05em;
+            min-width: 90px;
+        }
+
+        .bpm-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        .bpm-label {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .bpm-input {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 14px;
+            width: 52px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--amber);
+            text-align: center;
+            padding: 5px 4px;
+        }
+
+        .bpm-input:focus {
+            outline: none;
+            border-color: var(--amber);
+        }
+
+        /* ── Metro indicator dots ── */
+        .metro-dots {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .metro-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+            transition: background 0.05s;
+        }
+
+        .metro-dot.beat {
+            background: var(--amber);
+        }
+
+        .metro-dot.downbeat {
+            background: var(--amber);
+            width: 10px;
+            height: 10px;
+        }
+
+        /* ── Tracks ── */
+        .tracks {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .track {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 14px 18px;
+            display: grid;
+            grid-template-columns: 28px 140px auto 1fr auto auto auto;
+            align-items: center;
+            gap: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .track.armed {
+            border-color: var(--red);
+        }
+
+        .track.has-data {
+            border-left: 3px solid var(--amber-dim);
+        }
+
+        .track.recording-now {
+            border-color: var(--red);
+            background: #1a1212;
+        }
+
+        .track-num {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 18px;
+            font-weight: 300;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .track-name {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        .track-filename {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* Waveform canvas */
+        .waveform-wrap {
+            position: relative;
+            height: 44px;
+            background: var(--panel);
+            border-radius: 2px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .waveform-wrap canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .waveform-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .playhead-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: var(--amber);
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        /* VU meter */
+        .vu-meter {
+            width: 14px;
+            height: 44px;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 2px;
+            justify-content: flex-start;
+        }
+
+        .vu-seg {
+            width: 100%;
+            height: 4px;
+            border-radius: 1px;
+            background: var(--vu-off);
+            transition: background 0.04s;
+        }
+
+        /* Gain knob area */
+        .gain-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            min-width: 52px;
+        }
+
+        .gain-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 44px;
+            height: 6px;
+            background: var(--panel);
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            outline: none;
+            transform: rotate(-90deg);
+            margin: 19px 0;
+        }
+
+        .gain-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 8px;
+            height: 14px;
+            background: var(--amber);
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .gain-val {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            color: var(--muted);
+        }
+
+        /* Track IO column (load / export) */
+        .track-io {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-self: stretch;
+        }
+
+        .track-io .btn {
+            flex: 1;
+            padding: 0 10px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Track buttons column */
+        .track-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .track-btns .btn {
+            padding: 4px 10px;
+            font-size: 10px;
+        }
+
+        /* ── Master / mixdown ── */
+        .master-bar {
+            width: 100%;
+            max-width: 780px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .master-label {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 9px 20px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--text);
+            opacity: 0;
+            transition: all 0.25s;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 999;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ── Tip bar ── */
+        .tips {
+            width: 100%;
+            max-width: 780px;
+            margin-top: 14px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            line-height: 1.9;
+            letter-spacing: 0.05em;
+        }
+
+        .tips span {
+            color: var(--amber);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .track {
+                grid-template-columns: 24px 1fr auto auto;
+                grid-template-rows: auto auto;
+            }
+
+            .waveform-wrap {
+                grid-column: 1/-1;
+            }
+
+            .bpm-group {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <div class="logo">Jazz Trio DAW</div>
+            <div class="logo-sub">3-track overdub recorder</div>
+        </div>
+        <div class="status-pill" id="statusPill">STOPPED</div>
+    </header>
+
+    <!-- Transport -->
+    <div class="transport">
+        <button class="btn" id="btnRewind" title="Rewind">⏮ REW</button>
+        <button class="btn play" id="btnPlay">▶ PLAY</button>
+        <button class="btn rec" id="btnRecord">● REC</button>
+        <div class="divider"></div>
+        <div class="pos-display" id="posDisplay">0:00.0</div>
+        <div class="divider"></div>
+        <div class="metro-dots" id="metroDots">
+            <div class="metro-dot downbeat" id="md0"></div>
+            <div class="metro-dot" id="md1"></div>
+            <div class="metro-dot" id="md2"></div>
+            <div class="metro-dot" id="md3"></div>
+        </div>
+        <button class="btn" id="btnMetro">CLICK OFF</button>
+        <button class="btn mon" id="btnMonitor">◎ MON</button>
+        <div class="bpm-group">
+            <span class="bpm-label">BPM</span>
+            <input class="bpm-input" id="bpmInput" type="number" min="40" max="240" value="120">
+        </div>
+    </div>
+
+    <!-- Tracks -->
+    <div class="tracks" id="tracksContainer"></div>
+
+    <!-- Master -->
+    <div class="master-bar">
+        <span class="master-label">Master</span>
+        <button class="btn" id="btnExport">⬇ Export Mix WAV</button>
+        <button class="btn" id="btnExportStems">⬇ Export Raw Stems</button>
+        <button class="btn" id="btnClearAll">✕ Clear All</button>
+        <span style="margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted)"
+            id="deviceInfo">Checking audio device…</span>
+    </div>
+
+    <div class="tips">
+        <span>WORKFLOW:</span> Set BPM → arm a track (ARM) → hit REC → play your instrument → hit STOP → rewind → arm
+        next track → REC<br>
+        <span>MON:</span> Toggle input monitoring (H key) to hear the mic through software — expect some latency. For
+        zero-latency monitoring use the RØDE AI-1 BLEND knob instead.<br>
+        <span>EXPORT:</span> Downloads a stereo WAV mixdown of all tracks. Open in Audacity, GarageBand, etc.
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Constants & State
+        // ─────────────────────────────────────────────────────────────────────────────
+        const SAMPLE_RATE = 44100;
+        const NUM_TRACKS = 3;
+        const TRACK_DEFS = [
+            { name: 'Bass', color: '#4a8fd4', file: 'track1_bass.wav' },
+            { name: 'Guitar', color: '#e8a020', file: 'track2_guitar.wav' },
+            { name: 'Sax / Trombone', color: '#3aaa6a', file: 'track3_sax_tbone.wav' },
+        ];
+
+        let audioCtx = null;
+        let mediaStream = null;
+        let mediaRecorder = null;
+        let recordChunks = [];
+
+        let state = 'stopped';  // stopped | playing | recording
+        let armedTrack = 0;     // 0-based
+
+        let startTime = 0;  // audioCtx.currentTime when transport started
+        let playheadSecs = 0;  // current position in seconds
+        let pausedAt = 0;  // playheadSecs when last stopped
+
+        // Per-track data
+        const tracks = TRACK_DEFS.map((def, i) => ({
+            ...def,
+            audioBuffer: null,       // AudioBuffer
+            sourceNode: null,       // currently playing AudioBufferSourceNode
+            gainNode: null,       // GainNode
+            gainVal: 0.8,
+            muted: false,
+            armed: i === 0,
+        }));
+
+        // Input monitoring
+        let monitorOn = false;
+        let monitorStream = null;
+        let monitorSource = null;
+        let monitorGain = null;
+
+        // Metronome
+        let metroOn = false;
+        let metroOscNodes = [];
+        let metroBeat = 0;
+        let metroInterval = null;
+
+        // Animation
+        let rafId = null;
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  UI references
+        // ─────────────────────────────────────────────────────────────────────────────
+        const btnMonitor = document.getElementById('btnMonitor');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnRecord = document.getElementById('btnRecord');
+        const btnRewind = document.getElementById('btnRewind');
+        const btnMetro = document.getElementById('btnMetro');
+        const btnExport = document.getElementById('btnExport');
+        const btnExportStems = document.getElementById('btnExportStems');
+        const btnClearAll = document.getElementById('btnClearAll');
+        const posDisplay = document.getElementById('posDisplay');
+        const statusPill = document.getElementById('statusPill');
+        const bpmInput = document.getElementById('bpmInput');
+        const deviceInfo = document.getElementById('deviceInfo');
+        const metroDots = document.getElementById('metroDots');
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Build track UI
+        // ─────────────────────────────────────────────────────────────────────────────
+        function buildTrackUI() {
+            const container = document.getElementById('tracksContainer');
+            container.innerHTML = '';
+            tracks.forEach((t, i) => {
+                const el = document.createElement('div');
+                el.className = 'track' + (t.armed ? ' armed' : '') + (t.audioBuffer ? ' has-data' : '');
+                el.id = `track-${i}`;
+                el.innerHTML = `
+      <div class="track-num">${i + 1}</div>
+      <div>
+        <div class="track-name" style="color:${t.color}">${t.name}</div>
+        <div class="track-filename">${t.file}</div>
+      </div>
+      <div class="track-io">
+        <button class="btn" id="load-${i}">LOAD</button>
+        <button class="btn" id="exp-${i}">EXP</button>
+      </div>
+      <div class="waveform-wrap" id="wf-wrap-${i}">
+        <canvas id="wf-${i}"></canvas>
+        <div class="waveform-empty" id="wf-empty-${i}">${t.audioBuffer ? '' : 'NO AUDIO'}</div>
+        <div class="playhead-line" id="ph-${i}" style="left:0%"></div>
+      </div>
+      <div class="vu-meter" id="vu-${i}">
+        ${Array.from({ length: 8 }, (_, s) => `<div class="vu-seg" id="vu-${i}-${s}"></div>`).join('')}
+      </div>
+      <div class="gain-group">
+        <input type="range" class="gain-slider" id="gain-${i}"
+               min="0" max="1.5" step="0.01" value="${t.gainVal}">
+        <div class="gain-val" id="gainval-${i}">${Math.round(t.gainVal * 100)}%</div>
+      </div>
+      <div class="track-btns">
+        <button class="btn${t.armed ? ' rec active' : ' rec'}" id="arm-${i}">ARM</button>
+        <button class="btn${t.muted ? ' active' : ''}" id="mute-${i}">MUTE</button>
+        <button class="btn" id="clear-${i}">CLR</button>
+      </div>
+    `;
+                container.appendChild(el);
+
+                // Hidden file input for LOAD
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = 'audio/*';
+                fileInput.style.display = 'none';
+                el.appendChild(fileInput);
+
+                // Gain slider
+                document.getElementById(`gain-${i}`).addEventListener('input', e => {
+                    t.gainVal = parseFloat(e.target.value);
+                    document.getElementById(`gainval-${i}`).textContent = Math.round(t.gainVal * 100) + '%';
+                    if (t.gainNode) t.gainNode.gain.value = t.muted ? 0 : t.gainVal;
+                });
+
+                // ARM
+                document.getElementById(`arm-${i}`).addEventListener('click', () => {
+                    if (state === 'recording') return;
+                    tracks.forEach((tt, ii) => {
+                        tt.armed = (ii === i);
+                        refreshTrackClass(ii);
+                    });
+                    armedTrack = i;
+                });
+
+                // MUTE
+                document.getElementById(`mute-${i}`).addEventListener('click', () => {
+                    t.muted = !t.muted;
+                    document.getElementById(`mute-${i}`).classList.toggle('active', t.muted);
+                    if (t.gainNode) t.gainNode.gain.value = t.muted ? 0 : t.gainVal;
+                });
+
+                // LOAD
+                document.getElementById(`load-${i}`).addEventListener('click', () => {
+                    if (state !== 'stopped') { toast('Stop first'); return; }
+                    fileInput.value = '';
+                    fileInput.click();
+                });
+
+                // EXP
+                document.getElementById(`exp-${i}`).addEventListener('click', () => {
+                    if (!t.audioBuffer) { toast(`Track ${i + 1} has no audio`); return; }
+                    const wav = encodeWAV(t.audioBuffer.getChannelData(0), SAMPLE_RATE);
+                    const blob = new Blob([wav], { type: 'audio/wav' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = t.file;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    toast(`Exported ${t.file}`);
+                });
+
+                fileInput.addEventListener('change', async () => {
+                    const file = fileInput.files[0];
+                    if (!file) return;
+                    await ensureAudioCtx();
+                    try {
+                        const arrayBuf = await file.arrayBuffer();
+                        const decoded = await audioCtx.decodeAudioData(arrayBuf);
+                        t.audioBuffer = decoded;
+                        drawWaveform(i);
+                        refreshTrackClass(i);
+                        toast(`Track ${i + 1} loaded — ${decoded.duration.toFixed(1)}s`);
+                    } catch (e) {
+                        toast('Could not decode audio file');
+                        console.error(e);
+                    }
+                });
+
+                // CLEAR
+                document.getElementById(`clear-${i}`).addEventListener('click', () => {
+                    if (state !== 'stopped') { toast('Stop first'); return; }
+                    t.audioBuffer = null;
+                    drawWaveform(i);
+                    refreshTrackClass(i);
+                    toast(`Track ${i + 1} cleared`);
+                });
+
+                if (t.audioBuffer) drawWaveform(i);
+            });
+        }
+
+        function refreshTrackClass(i) {
+            const el = document.getElementById(`track-${i}`);
+            if (!el) return;
+            el.className = 'track' +
+                (tracks[i].armed ? ' armed' : '') +
+                (tracks[i].audioBuffer ? ' has-data' : '') +
+                (state === 'recording' && i === armedTrack ? ' recording-now' : '');
+            document.getElementById(`arm-${i}`).classList.toggle('active', tracks[i].armed);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  AudioContext bootstrap (must be triggered by user gesture)
+        // ─────────────────────────────────────────────────────────────────────────────
+        async function ensureAudioCtx() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+            // Show device info
+            try {
+                const devs = await navigator.mediaDevices.enumerateDevices();
+                const inDev = devs.find(d => d.kind === 'audioinput' && d.label.toLowerCase().includes('ai-1'))
+                    || devs.find(d => d.kind === 'audioinput');
+                deviceInfo.textContent = inDev ? '🎙 ' + (inDev.label || 'Audio Input') : 'No input device found';
+            } catch (e) { deviceInfo.textContent = 'Device info unavailable'; }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Transport: PLAY
+        // ─────────────────────────────────────────────────────────────────────────────
+        async function doPlay() {
+            await ensureAudioCtx();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+            // Start all tracks from pausedAt
+            tracks.forEach((t, i) => {
+                if (!t.audioBuffer || t.muted) return;
+                if (t.sourceNode) { try { t.sourceNode.stop(); } catch (e) { } }
+
+                t.gainNode = audioCtx.createGain();
+                t.gainNode.gain.value = t.muted ? 0 : t.gainVal;
+                t.gainNode.connect(audioCtx.destination);
+
+                t.sourceNode = audioCtx.createBufferSource();
+                t.sourceNode.buffer = t.audioBuffer;
+                t.sourceNode.connect(t.gainNode);
+
+                const offset = Math.min(pausedAt, t.audioBuffer.duration);
+                t.sourceNode.start(0, offset);
+            });
+
+            startTime = audioCtx.currentTime - pausedAt;
+            state = 'playing';
+            startMetronome();
+            startRAF();
+            updateTransportUI();
+        }
+
+        function doStop() {
+            pausedAt = playheadSecs;
+            state = 'stopped';
+            tracks.forEach(t => {
+                if (t.sourceNode) { try { t.sourceNode.stop(); } catch (e) { } t.sourceNode = null; }
+            });
+            stopMetronome();
+            stopRAF();
+            updateTransportUI();
+        }
+
+        function doRewind() {
+            const wasPlaying = state === 'playing';
+            if (state !== 'stopped') doStop();
+            pausedAt = 0;
+            playheadSecs = 0;
+            updatePos();
+            updatePlayheads();
+            if (wasPlaying) doPlay();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Transport: RECORD
+        // ─────────────────────────────────────────────────────────────────────────────
+        async function doStartRecord() {
+            await ensureAudioCtx();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+            // Get mic — prefer AI-1
+            try {
+                const devs = await navigator.mediaDevices.enumerateDevices();
+                const aiDev = devs.find(d => d.kind === 'audioinput' && d.label.toLowerCase().includes('ai-1'));
+                const constraints = {
+                    audio: aiDev
+                        ? { deviceId: { exact: aiDev.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+                        : { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+                };
+                mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (e) {
+                toast('Microphone access denied — check browser permissions'); return;
+            }
+
+            recordChunks = [];
+            const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                ? { mimeType: 'audio/webm;codecs=opus' }
+                : {};
+            mediaRecorder = new MediaRecorder(mediaStream, options);
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordChunks.push(e.data); };
+            mediaRecorder.start(100);
+
+            // Play other tracks simultaneously
+            tracks.forEach((t, i) => {
+                if (i === armedTrack || !t.audioBuffer || t.muted) return;
+                if (t.sourceNode) { try { t.sourceNode.stop(); } catch (e) { } }
+                t.gainNode = audioCtx.createGain();
+                t.gainNode.gain.value = t.gainVal;
+                t.gainNode.connect(audioCtx.destination);
+                t.sourceNode = audioCtx.createBufferSource();
+                t.sourceNode.buffer = t.audioBuffer;
+                t.sourceNode.connect(t.gainNode);
+                t.sourceNode.start(0, Math.min(pausedAt, t.audioBuffer.duration));
+            });
+
+            startTime = audioCtx.currentTime - pausedAt;
+            state = 'recording';
+            startMetronome();
+            startRAF();
+            tracks.forEach((_, i) => refreshTrackClass(i));
+            updateTransportUI();
+            toast(`Recording track ${armedTrack + 1}: ${tracks[armedTrack].name}…`);
+        }
+
+        async function doStopRecord() {
+            state = 'stopped';
+            stopMetronome();
+            stopRAF();
+            pausedAt = 0; // reset to start after recording
+            playheadSecs = 0;
+
+            // Stop playback of other tracks
+            tracks.forEach(t => {
+                if (t.sourceNode) { try { t.sourceNode.stop(); } catch (e) { } t.sourceNode = null; }
+            });
+
+            // Stop stream
+            if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+
+            // Finalize recording
+            await new Promise(resolve => {
+                mediaRecorder.onstop = resolve;
+                mediaRecorder.stop();
+            });
+
+            const blob = new Blob(recordChunks, { type: mediaRecorder.mimeType });
+            const arrayBuf = await blob.arrayBuffer();
+            try {
+                const decoded = await audioCtx.decodeAudioData(arrayBuf);
+                tracks[armedTrack].audioBuffer = decoded;
+                drawWaveform(armedTrack);
+                refreshTrackClass(armedTrack);
+                toast(`Track ${armedTrack + 1} recorded — ${decoded.duration.toFixed(1)}s`);
+            } catch (e) {
+                toast('Error decoding audio — try again');
+                console.error(e);
+            }
+
+            updateTransportUI();
+            updatePos();
+            updatePlayheads();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Input monitoring
+        // ─────────────────────────────────────────────────────────────────────────────
+        async function startMonitor() {
+            await ensureAudioCtx();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+            try {
+                const devs = await navigator.mediaDevices.enumerateDevices();
+                const aiDev = devs.find(d => d.kind === 'audioinput' && d.label.toLowerCase().includes('ai-1'));
+                const constraints = {
+                    audio: aiDev
+                        ? { deviceId: { exact: aiDev.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+                        : { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+                };
+                monitorStream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (e) {
+                toast('Microphone access denied — check browser permissions');
+                monitorOn = false;
+                btnMonitor.classList.remove('active');
+                return;
+            }
+            monitorSource = audioCtx.createMediaStreamSource(monitorStream);
+            monitorGain = audioCtx.createGain();
+            monitorGain.gain.value = 0.9;
+            monitorSource.connect(monitorGain);
+            monitorGain.connect(audioCtx.destination);
+            toast('Monitoring ON — note: software monitoring has latency');
+        }
+
+        function stopMonitor() {
+            if (monitorSource) { monitorSource.disconnect(); monitorSource = null; }
+            if (monitorGain) { monitorGain.disconnect(); monitorGain = null; }
+            if (monitorStream) { monitorStream.getTracks().forEach(t => t.stop()); monitorStream = null; }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Metronome
+        // ─────────────────────────────────────────────────────────────────────────────
+        function getBPM() { return Math.max(40, Math.min(240, parseInt(bpmInput.value) || 120)); }
+
+        function startMetronome() {
+            if (!metroOn) return;
+            stopMetronome();
+            const bpm = getBPM();
+            const interval = 60000 / bpm;
+            metroBeat = 0;
+            flashBeat();
+            metroInterval = setInterval(() => {
+                metroBeat = (metroBeat + 1) % 4;
+                flashBeat();
+                if (audioCtx) playClick(metroBeat === 0);
+            }, interval);
+        }
+
+        function stopMetronome() {
+            if (metroInterval) { clearInterval(metroInterval); metroInterval = null; }
+            document.querySelectorAll('.metro-dot').forEach(d => d.classList.remove('beat'));
+        }
+
+        function flashBeat() {
+            document.querySelectorAll('.metro-dot').forEach((d, i) => {
+                d.classList.toggle('beat', i === metroBeat);
+            });
+        }
+
+        function playClick(isDownbeat) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.value = isDownbeat ? 1047 : 880; // C6 / A5
+            gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.055);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.06);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  RAF loop
+        // ─────────────────────────────────────────────────────────────────────────────
+        function startRAF() { if (!rafId) rafId = requestAnimationFrame(rafLoop); }
+        function stopRAF() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+
+        function rafLoop() {
+            if (state === 'playing' || state === 'recording') {
+                playheadSecs = audioCtx.currentTime - startTime;
+                updatePos();
+                updatePlayheads();
+            }
+            rafId = requestAnimationFrame(rafLoop);
+        }
+
+        function updatePos() {
+            const s = playheadSecs;
+            const m = Math.floor(s / 60);
+            const ss = (s % 60).toFixed(1).padStart(4, '0');
+            posDisplay.textContent = `${m}:${ss}`;
+        }
+
+        function updatePlayheads() {
+            tracks.forEach((t, i) => {
+                const line = document.getElementById(`ph-${i}`);
+                if (!line) return;
+                if (t.audioBuffer && t.audioBuffer.duration > 0) {
+                    const pct = Math.min(100, (playheadSecs / t.audioBuffer.duration) * 100);
+                    line.style.left = pct + '%';
+                    line.style.display = 'block';
+                } else {
+                    line.style.display = 'none';
+                }
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Waveform drawing
+        // ─────────────────────────────────────────────────────────────────────────────
+        function drawWaveform(i) {
+            const t = tracks[i];
+            const emptyEl = document.getElementById(`wf-empty-${i}`);
+            const canvas = document.getElementById(`wf-${i}`);
+            if (!canvas) return;
+
+            if (!t.audioBuffer) {
+                emptyEl.textContent = 'NO AUDIO';
+                canvas.style.display = 'none';
+                return;
+            }
+            emptyEl.textContent = '';
+            canvas.style.display = 'block';
+
+            const wrap = document.getElementById(`wf-wrap-${i}`);
+            const W = wrap.clientWidth || 400;
+            const H = 44;
+            canvas.width = W;
+            canvas.height = H;
+
+            const ctx = canvas.getContext('2d');
+            const data = t.audioBuffer.getChannelData(0);
+            const step = Math.ceil(data.length / W);
+            const mid = H / 2;
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.strokeStyle = t.color;
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.75;
+
+            for (let x = 0; x < W; x++) {
+                let min = 1, max = -1;
+                for (let j = 0; j < step; j++) {
+                    const v = data[x * step + j] || 0;
+                    if (v < min) min = v;
+                    if (v > max) max = v;
+                }
+                ctx.beginPath();
+                ctx.moveTo(x, mid + min * mid * 0.9);
+                ctx.lineTo(x, mid + max * mid * 0.9);
+                ctx.stroke();
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Export mixdown as WAV
+        // ─────────────────────────────────────────────────────────────────────────────
+        function exportMix() {
+            const bufs = tracks.filter(t => t.audioBuffer && !t.muted);
+            if (!bufs.length) { toast('No tracks to export'); return; }
+
+            const maxLen = Math.max(...bufs.map(t => t.audioBuffer.length));
+            const out = new Float32Array(maxLen);
+
+            bufs.forEach(t => {
+                const ch = t.audioBuffer.getChannelData(0);
+                for (let i = 0; i < ch.length; i++) out[i] += ch[i] * t.gainVal;
+            });
+
+            // Normalise
+            let peak = 0;
+            for (let i = 0; i < out.length; i++) if (Math.abs(out[i]) > peak) peak = Math.abs(out[i]);
+            if (peak > 1) for (let i = 0; i < out.length; i++) out[i] /= peak;
+
+            // Encode WAV
+            const wav = encodeWAV(out, SAMPLE_RATE);
+            const blob = new Blob([wav], { type: 'audio/wav' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'jazz_trio_mix.wav';
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('Mix exported as jazz_trio_mix.wav');
+        }
+
+        function exportStems() {
+            const withAudio = tracks.filter(t => t.audioBuffer);
+            if (!withAudio.length) { toast('No tracks to export'); return; }
+
+            withAudio.forEach(t => {
+                const ch = t.audioBuffer.getChannelData(0);
+                const wav = encodeWAV(ch, SAMPLE_RATE);
+                const blob = new Blob([wav], { type: 'audio/wav' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = t.file;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            toast(`${withAudio.length} stem${withAudio.length > 1 ? 's' : ''} exported`);
+        }
+
+        function encodeWAV(samples, sampleRate) {
+            const buf = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(buf);
+            const write = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+            const s16max = 0x7FFF;
+            write(0, 'RIFF');
+            view.setUint32(4, 36 + samples.length * 2, true);
+            write(8, 'WAVE');
+            write(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);   // PCM
+            view.setUint16(22, 1, true);   // mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            write(36, 'data');
+            view.setUint32(40, samples.length * 2, true);
+            for (let i = 0; i < samples.length; i++) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(44 + i * 2, s * s16max, true);
+            }
+            return buf;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  UI helpers
+        // ─────────────────────────────────────────────────────────────────────────────
+        function updateTransportUI() {
+            btnPlay.classList.toggle('active', state === 'playing');
+            btnRecord.classList.toggle('active', state === 'recording');
+            btnPlay.textContent = state === 'playing' ? '⏸ STOP' : '▶ PLAY';
+            btnRecord.textContent = state === 'recording' ? '⏹ STOP REC' : '● REC';
+
+            statusPill.textContent = state.toUpperCase();
+            statusPill.className = 'status-pill ' + (state === 'playing' ? 'playing' : state === 'recording' ? 'recording' : '');
+
+            tracks.forEach((_, i) => refreshTrackClass(i));
+        }
+
+        let toastTimer = null;
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Event bindings
+        // ─────────────────────────────────────────────────────────────────────────────
+        btnPlay.addEventListener('click', async () => {
+            if (state === 'recording') { await doStopRecord(); return; }
+            if (state === 'playing') { doStop(); return; }
+            doPlay();
+        });
+
+        btnRecord.addEventListener('click', async () => {
+            if (state === 'recording') { await doStopRecord(); return; }
+            if (state === 'playing') { doStop(); }
+            await doStartRecord();
+        });
+
+        btnRewind.addEventListener('click', () => {
+            if (state === 'recording') return;
+            doRewind();
+        });
+
+        btnMetro.addEventListener('click', async () => {
+            await ensureAudioCtx();
+            metroOn = !metroOn;
+            btnMetro.textContent = metroOn ? 'CLICK ON' : 'CLICK OFF';
+            btnMetro.classList.toggle('active', metroOn);
+            if (metroOn && (state === 'playing' || state === 'recording')) startMetronome();
+            else stopMetronome();
+        });
+
+        btnMonitor.addEventListener('click', async () => {
+            monitorOn = !monitorOn;
+            btnMonitor.classList.toggle('active', monitorOn);
+            if (monitorOn) {
+                await startMonitor();
+            } else {
+                stopMonitor();
+                toast('Monitoring OFF');
+            }
+        });
+
+        btnExport.addEventListener('click', exportMix);
+        btnExportStems.addEventListener('click', exportStems);
+
+        btnClearAll.addEventListener('click', () => {
+            if (state !== 'stopped') { toast('Stop first'); return; }
+            tracks.forEach((t, i) => {
+                t.audioBuffer = null;
+                drawWaveform(i);
+                refreshTrackClass(i);
+            });
+            pausedAt = 0; playheadSecs = 0;
+            updatePos(); updatePlayheads();
+            toast('All tracks cleared');
+        });
+
+        bpmInput.addEventListener('change', () => {
+            if (metroOn && (state === 'playing' || state === 'recording')) startMetronome();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', async e => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+            if (e.code === 'KeyR') { e.preventDefault(); btnRecord.click(); }
+            if (e.code === 'KeyW') { btnRewind.click(); }
+            if (e.code === 'KeyM') { btnMetro.click(); }
+            if (e.code === 'KeyH') { btnMonitor.click(); }
+            if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+                const i = parseInt(e.code.slice(-1)) - 1;
+                document.getElementById(`arm-${i}`)?.click();
+            }
+        });
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        //  Init
+        // ─────────────────────────────────────────────────────────────────────────────
+        buildTrackUI();
+        updateTransportUI();
+        updatePos();
+
+        // Check mic permission hint
+        navigator.permissions?.query({ name: 'microphone' }).then(r => {
+            if (r.state === 'denied') toast('Microphone blocked — allow it in browser settings');
+        }).catch(() => { });
+    </script>
+</body>
+
+</html>
