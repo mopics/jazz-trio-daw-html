@@ -550,6 +550,7 @@
         <span class="master-label">Master</span>
         <button class="btn" id="btnExport">⬇ Export Mix WAV</button>
         <button class="btn" id="btnExportStems">⬇ Export Raw Stems</button>
+        <button class="btn" id="btnSaveProject">💾 Save Project</button>
         <button class="btn" id="btnClearAll">✕ Clear All</button>
         <span style="margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted)"
             id="deviceInfo">Checking audio device…</span>
@@ -625,6 +626,7 @@
         const btnMetro = document.getElementById('btnMetro');
         const btnExport = document.getElementById('btnExport');
         const btnExportStems = document.getElementById('btnExportStems');
+        const btnSaveProject = document.getElementById('btnSaveProject');
         const btnClearAll = document.getElementById('btnClearAll');
         const posDisplay = document.getElementById('posDisplay');
         const statusPill = document.getElementById('statusPill');
@@ -1261,6 +1263,7 @@
 
         btnExport.addEventListener('click', exportMix);
         btnExportStems.addEventListener('click', exportStems);
+        btnSaveProject.addEventListener('click', saveProject);
 
         btnClearAll.addEventListener('click', () => {
             if (state !== 'stopped') { toast('Stop first'); return; }
