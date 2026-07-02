@@ -551,10 +551,12 @@
         <button class="btn" id="btnExport">⬇ Export Mix WAV</button>
         <button class="btn" id="btnExportStems">⬇ Export Raw Stems</button>
         <button class="btn" id="btnSaveProject">💾 Save Project</button>
+        <button class="btn" id="btnLoadProject">📂 Load Project</button>
         <button class="btn" id="btnClearAll">✕ Clear All</button>
         <span style="margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted)"
             id="deviceInfo">Checking audio device…</span>
     </div>
+    <input type="file" id="projectFileInput" accept="application/json" style="display:none">
 
     <div class="tips">
         <span>WORKFLOW:</span> Set BPM → arm a track (ARM) → hit REC → play your instrument → hit STOP → rewind → arm
@@ -627,6 +629,8 @@
         const btnExport = document.getElementById('btnExport');
         const btnExportStems = document.getElementById('btnExportStems');
         const btnSaveProject = document.getElementById('btnSaveProject');
+        const btnLoadProject = document.getElementById('btnLoadProject');
+        const projectFileInput = document.getElementById('projectFileInput');
         const btnClearAll = document.getElementById('btnClearAll');
         const posDisplay = document.getElementById('posDisplay');
         const statusPill = document.getElementById('statusPill');
@@ -1330,6 +1334,17 @@
         btnExport.addEventListener('click', exportMix);
         btnExportStems.addEventListener('click', exportStems);
         btnSaveProject.addEventListener('click', saveProject);
+
+        btnLoadProject.addEventListener('click', () => {
+            if (state !== 'stopped') { toast('Stop first'); return; }
+            projectFileInput.value = '';
+            projectFileInput.click();
+        });
+
+        projectFileInput.addEventListener('change', () => {
+            const file = projectFileInput.files[0];
+            if (file) loadProjectFile(file);
+        });
 
         btnClearAll.addEventListener('click', () => {
             if (state !== 'stopped') { toast('Stop first'); return; }
